@@ -65,7 +65,7 @@ local function CharData()
     end
     if not c.registered then
         c.registered = {}
-        for id in pairs(db.registered) do c.registered[id] = true end
+        for id, v in pairs(db.registered) do c.registered[id] = v end -- keeps "quest" confirmations
     end
     if not c.buy then
         c.buy = {}
@@ -240,19 +240,32 @@ local function IsQuestItem(itemID)
     return info and (info.classID == QUEST_CLASS_ID or info.itemType == "Quest" or info.bindType == BIND_QUEST) or false
 end
 
-local function Register(itemID, link)
+-- Quest items are only added after the player confirms them. They are stored as
+-- "quest" instead of true, so that selling knows the player really wants them sold.
+local function Register(itemID, link, questConfirmed)
     if not (link and link:find("|H", 1, true)) then
         link = select(2, GetItemInfo(itemID)) or ("item " .. itemID)
     end
-    if IsQuestItem(itemID) then
-        Print(link .. " is a |cffff4040quest item|r and cannot be added to the auto-sell list.")
+    local isQuest = IsQuestItem(itemID)
+    if isQuest and not questConfirmed then
+        local info = GetItemInfoFields(itemID)
+        if not (info and (info.sellPrice or 0) > 0) then
+            Print(link .. " is a |cffff4040quest item|r that vendors do not buy, so it cannot be added to the auto-sell list.")
+            return
+        end
+        Print("|cffff8000Warning:|r " .. link .. " is marked as a |cffff4040quest item|r. Confirm in the dialog to auto-sell it anyway.")
+        local dialog = StaticPopup_Show("AUTOSELLMINMAX_QUESTSELL", link)
+        if dialog then dialog.data = { id = itemID, link = link } end
         return
     end
     if BuyList()[itemID] then
         BuyList()[itemID] = nil
         Print(link .. " was removed from the auto-buy list, because it is now on the auto-sell list.")
     end
-    Registered()[itemID] = true
+    Registered()[itemID] = isQuest and "quest" or true
+    if isQuest then
+        Print(link .. " added to the auto-sell list. It is a quest item: make sure no quest still needs it.")
+    end
     local info = GetItemInfoFields(itemID)
     local label = BlockedLabel(info and info.quality)
     if label then WarnBlocked(link, label) end
@@ -275,6 +288,24 @@ local function ToggleRegister(itemID, link)
     RefreshOverlays()
     RefreshPanel()
 end
+
+StaticPopupDialogs["AUTOSELLMINMAX_QUESTSELL"] = {
+    text = "%s is marked as a |cffff4040quest item|r.\n\nA quest may still need it. "
+        .. "Add it to the auto-sell list anyway? All stacks of it will be sold at the next vendor.",
+    button1 = YES,
+    button2 = NO,
+    OnAccept = function(self)
+        local d = self.data
+        if not d then return end
+        Register(d.id, d.link, true)
+        RefreshOverlays()
+        RefreshPanel()
+    end,
+    timeout = 0,
+    whileDead = true,
+    hideOnEscape = true,
+    showAlert = true,
+}
 
 local function ItemLink(itemID, link)
     if link and link:find("|H", 1, true) then return link end
@@ -319,7 +350,8 @@ end
 local function ShouldSell(link, quality, hasNoValue)
     if not link or hasNoValue then return false end
     local itemID = ItemIDFromLink(link)
-    if IsQuestItem(itemID) then return false end -- never sell quest items
+    -- quest items are only sold when the player confirmed them for the auto-sell list
+    if IsQuestItem(itemID) and Registered()[itemID] ~= "quest" then return false end
     if itemID and BuyList()[itemID] then return false end -- never sell what we keep stocked
     local registered = IsRegistered(itemID)
 
@@ -1578,7 +1610,10 @@ local function CreatePanel()
         onClick = function(btn)
             ToggleRegister(btn.itemID, select(2, GetItemInfo(btn.itemID)))
         end,
-        tooltip = function()
+        tooltip = function(btn)
+            if Registered()[btn.itemID] == "quest" then
+                GameTooltip:AddLine("|cffff8000Quest item, sold because you confirmed it|r")
+            end
             GameTooltip:AddLine("|cffff4040Click to remove from auto-sell list|r")
         end,
     })

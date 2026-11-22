@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.1
+
+- Quest items that vendors buy (for example *Farbenprächtiger Federbusch*) can now be added to the auto-sell list. Adding one shows a short warning and a confirmation dialog, because a quest might still need it. After you confirm, it is sold like any other registered item.
+- Quest items that vendors do not buy still cannot be added; the chat tells you why.
+- Quest items are still never sold unless you confirmed them for the auto-sell list. In the auto-sell grid, confirmed quest items say so in their tooltip.
+
 ## 1.2.0
 
 - **New: unneeded quest items are marked.** Quest items in your bags that no quest in your quest log mentions get a yellow **?** in the bottom-left corner. The tooltip says: *"AutoSellMinMax: No quest for this quest item was found in your quest log."* (the addon name shows that the hint comes from AutoSellMinMax, not from the game)
