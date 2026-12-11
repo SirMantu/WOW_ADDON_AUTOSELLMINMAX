@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.2
+
+- The **?** marks on quest items are now checked again whenever you accept, abandon or turn in a quest. Before, a change right after another quest log update could be missed until the next one.
+- Opening the options window (minimap coin or `/asmm`) also checks the quest items again.
+
 ## 1.2.1
 
 - Quest items that vendors buy (for example *Farbenprächtiger Federbusch*) can now be added to the auto-sell list. Adding one shows a short warning and a confirmation dialog, because a quest might still need it. After you confirm, it is sold like any other registered item.

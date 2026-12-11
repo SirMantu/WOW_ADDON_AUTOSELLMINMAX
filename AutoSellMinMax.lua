@@ -1061,6 +1061,25 @@ local function OnQuestLogChanged()
     questDirty = true
 end
 
+-- Read the quest log again and redraw the marks, even within the ignore time above.
+local function RecheckQuestItems()
+    if not db.markQuestItems then return end
+    questDirty = true
+    RefreshOverlays()
+end
+
+-- For accepted / abandoned / turned-in quests: wait a moment until the quest log is up to date.
+-- Several events in a row (turning in fires two) lead to one check.
+local recheckPending = false
+local function RecheckQuestItemsSoon()
+    if recheckPending or not db.markQuestItems then return end
+    recheckPending = true
+    After(0.5, function()
+        recheckPending = false
+        RecheckQuestItems()
+    end)
+end
+
 -- isQuestItem, questID (if the item starts a quest), isActive (that quest is in your log)
 local function ContainerQuestInfo(bag, slot)
     if C_Container and C_Container.GetContainerItemQuestInfo then
@@ -1732,7 +1751,10 @@ local function CreatePanel()
     buyHelp:SetJustifyH("LEFT")
     buyHelp:SetText("|cffffd100Ctrl+Alt+Left-click|r an item in your bags to add or remove it, or drag items from your bags or the vendor onto the grid. They show a bag icon in your bags.")
 
-    panel:SetScript("OnShow", RefreshPanel)
+    panel:SetScript("OnShow", function()
+        RefreshPanel()
+        RecheckQuestItems()
+    end)
 end
 
 local function TogglePanel()
@@ -1918,6 +1940,12 @@ f:SetScript("OnEvent", function(_, event, arg1, ...)
         f:RegisterEvent("MERCHANT_CLOSED")
         f:RegisterEvent("BAG_UPDATE_DELAYED")
         f:RegisterEvent("QUEST_LOG_UPDATE")
+        -- pcall: not every client knows all of these events
+        pcall(f.RegisterEvent, f, "QUEST_ACCEPTED")
+        pcall(f.RegisterEvent, f, "QUEST_REMOVED") -- abandoned or turned in
+        pcall(f.RegisterEvent, f, "QUEST_TURNED_IN")
+    elseif event == "QUEST_ACCEPTED" or event == "QUEST_REMOVED" or event == "QUEST_TURNED_IN" then
+        RecheckQuestItemsSoon()
     elseif event == "QUEST_LOG_UPDATE" then
         OnQuestLogChanged()
         if db.markQuestItems then RefreshOverlays() end
