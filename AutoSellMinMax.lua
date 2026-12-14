@@ -185,8 +185,24 @@ local function ItemIDFromLink(link)
     return link and tonumber(link:match("item:(%d+)"))
 end
 
+-- e.g. "1 [gold] 22 [silver] 5 [copper]": coloured numbers with the coin icons.
+-- Parts that are 0 are left out (12s 0c shows as "12 [silver]"); no money at all shows "0 [copper]".
+local COINS = {
+    { 10000, "ffd700", "Interface\\MoneyFrame\\UI-GoldIcon" },
+    { 100,   "c7c7cf", "Interface\\MoneyFrame\\UI-SilverIcon" },
+    { 1,     "eda55f", "Interface\\MoneyFrame\\UI-CopperIcon" },
+}
 local function Money(copper)
-    return GetCoinTextureString and GetCoinTextureString(copper) or (copper .. "c")
+    copper = math.max(0, math.floor((copper or 0) + 0.5))
+    local parts = {}
+    for _, c in ipairs(COINS) do
+        local n = math.floor(copper / c[1])
+        copper = copper - n * c[1]
+        if n > 0 or (c[1] == 1 and #parts == 0) then
+            parts[#parts + 1] = string.format("|cff%s%d|r|T%s:0:0:2:0|t", c[2], n, c[3])
+        end
+    end
+    return table.concat(parts, " ")
 end
 
 ---------------------------------------------------------------------------

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.3
+
+- Gold amounts in chat messages (sold, bought, repaired, lost to rounding) now show gold, silver and copper as coloured numbers with the coin icons, e.g. **1**🟡 **22**⚪ **5**🟤. Parts that are 0 are left out. This works the same on every client, so WoW Forever no longer shows a plain copper number.
+
 ## 1.2.2
 
 - The **?** marks on quest items are now checked again whenever you accept, abandon or turn in a quest. Before, a change right after another quest log update could be missed until the next one.
