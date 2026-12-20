@@ -144,6 +144,16 @@ local function CopyDefaults(src, dst)
     end
 end
 
+-- Backpack (0) and the four bag slots (1-4), plus the profession / reagent bag
+-- slot that newer clients have after them (bag 5).
+local function LastBag()
+    local n = NUM_TOTAL_EQUIPPED_BAG_SLOTS
+        or ((NUM_BAG_SLOTS or 4) + (NUM_REAGENTBAG_SLOTS or 0))
+    local reagent = Enum and Enum.BagIndex and Enum.BagIndex.ReagentBag
+    if reagent and reagent > n then n = reagent end
+    return n
+end
+
 local function GetNumSlots(bag)
     if C_Container and C_Container.GetContainerNumSlots then
         return C_Container.GetContainerNumSlots(bag)
@@ -236,7 +246,7 @@ end
 -- Number of stacks and total items of itemID across the player's bags.
 local function CountStacks(itemID)
     local stacks, items = 0, 0
-    for bag = 0, 4 do
+    for bag = 0, LastBag() do
         for slot = 1, GetNumSlots(bag) do
             local link, count = GetSlotInfo(bag, slot)
             if link and ItemIDFromLink(link) == itemID then
@@ -519,7 +529,7 @@ local function SellItems(onDone)
     local items, gold = {}, {} -- indexed by quality
     local warned = {}
     local queue = {}
-    for bag = 0, 4 do
+    for bag = 0, LastBag() do
         for slot = 1, GetNumSlots(bag) do
             local link, stack, quality, noValue = GetSlotInfo(bag, slot)
             local label = link and not noValue and IsRegistered(ItemIDFromLink(link)) and BlockedLabel(quality)
@@ -568,7 +578,7 @@ local function SellItems(onDone)
     if junkCount > 0 then
         if not pcall(sellJunk) then
             -- fall back to selling the grey items one by one
-            for bag = 0, 4 do
+            for bag = 0, LastBag() do
                 for slot = 1, GetNumSlots(bag) do
                     local link, _, quality, noValue = GetSlotInfo(bag, slot)
                     if link and quality == 0 and not noValue and not IsQuestItem(ItemIDFromLink(link)) then
@@ -699,7 +709,7 @@ local function TrimSurplus(items)
             lost = lost + math.max(0, e.unitPrice - sellPrice) * surplus
             -- smallest stacks first, so leftover partial stacks go before a full stack is split
             local slots = {}
-            for bag = 0, 4 do
+            for bag = 0, LastBag() do
                 for slot = 1, GetNumSlots(bag) do
                     local link, count = GetSlotInfo(bag, slot)
                     if link and ItemIDFromLink(link) == id then
@@ -1137,7 +1147,7 @@ local function PrintQuestReport()
     QuestText()
     Print(string.format("quest log: %d quests read, %d characters of quest text.", questCount, #questText))
     local seen, n = {}, 0
-    for bag = 0, 4 do
+    for bag = 0, LastBag() do
         for slot = 1, GetNumSlots(bag) do
             local link = GetSlotInfo(bag, slot)
             local id = ItemIDFromLink(link)
@@ -1235,9 +1245,12 @@ local function OnGlobalMouseDown(button)
         local f = focus
         for _ = 1, 3 do
             if not f then break end
-            if f.GetBagID or (f.GetParent and f:GetParent() and f:GetParent().GetID and f:GetID()
-                and f:GetID() > 0 and f:GetParent():GetID() <= 5 and f.GetObjectType
-                and f:GetObjectType() == "Button") then
+            -- only buttons can be bag slots; anything else under the mouse (chat text,
+            -- textures, ...) may lack GetID and is skipped
+            local isButton = f.IsObjectType and f:IsObjectType("Button")
+            local parent = isButton and f.GetParent and f:GetParent()
+            if f.GetBagID or (parent and f.GetID and parent.GetID and f:GetID() > 0
+                and parent:GetID() <= 5) then
                 if ToggleFromButton(f, buy) then return end
             end
             f = f.GetParent and f:GetParent()

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.4
+
+- Items in the **profession bag** (reagent bag) are now sold too. Before, only the backpack and the four normal bags were checked. The stack warning, the exact-amount sell-back and `/asmm quest` include the profession bag as well. Bought items are still only put into normal bags.
+- Fixed a Lua error ("attempt to call a nil value") when you Alt+clicked chat text or other things that are not buttons. The Alt+click check for bag slots now skips everything that is not a button.
+
 ## 1.2.3
 
 - Gold amounts in chat messages (sold, bought, repaired, lost to rounding) now show gold, silver and copper as coloured numbers with the coin icons, e.g. **1**🟡 **22**⚪ **5**🟤. Parts that are 0 are left out. This works the same on every client, so WoW Forever no longer shows a plain copper number.
